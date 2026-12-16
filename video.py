@@ -1,7 +1,56 @@
 import numpy as np
 import cv2 as cv
 import mediapipe as mp
+import time
 
+
+BaseOptions = mp.tasks.BaseOptions
+HandLandmarker = mp.tasks.vision.HandLandmarker
+HandLandmarkerOptions = mp.tasks.vision.HandLandmarkerOptions
+VisionRunningMode = mp.tasks.vision.RunningMode
+
+def on_result(result, output_image: mp.Image, timestamp_ms: int):
+    print(f"Detected {len(result.hand_landmarks)} hand(s) at {timestamp_ms} ms")
+
+options = HandLandmarkerOptions(
+    base_options=BaseOptions(model_asset_path="hand_landmarker.task"),
+    running_mode=VisionRunningMode.LIVE_STREAM,
+    num_hands=2,
+    result_callback=on_result,
+)
+
+
+
+def stream_webcam(hand_landmarker: mp.tasks.vision.HandLandmarker, camera_index: int = 0):
+    cap = cv.VideoCapture(camera_index, cv.CAP_DSHOW)
+    #print("Camera opened:", cap.isOpened())
+    try:
+        while cap.isOpened():
+            ok, bgr_frame = cap.read()
+            if not ok:
+                print("FAIL")
+                break
+
+            rgb_frame = cv.cvtColor(bgr_frame, cv.COLOR_BGR2RGB)
+            mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
+            timestamp_ms = time.monotonic_ns() // 1_000_000
+            hand_landmarker.detect_async(mp_image, timestamp_ms)
+
+            cv.imshow('frame', bgr_frame)
+            if cv.waitKey(1) == ord('q'):
+                break
+    finally:
+        cap.release()
+        cv.destroyAllWindows()
+
+if __name__ == "__main__":
+    with HandLandmarker.create_from_options(options) as landmarker:
+        # Async: automatically drops incoming camera frames when busy so results stay current
+        
+        stream_webcam(landmarker)
+
+    
+#CV
 '''
 cap = cv.VideoCapture(0)
 if not cap.isOpened():
@@ -29,6 +78,8 @@ cap.release()
 cv.destroyAllWindows()
 '''
 
+
+#MP
 '''
 import mediapipe as mp
 
