@@ -9,8 +9,17 @@ HandLandmarker = mp.tasks.vision.HandLandmarker
 HandLandmarkerOptions = mp.tasks.vision.HandLandmarkerOptions
 VisionRunningMode = mp.tasks.vision.RunningMode
 
-def on_result(result, output_image: mp.Image, timestamp_ms: int):
+def print_result(result, timestamp_ms: int):
     print(f"Detected {len(result.hand_landmarks)} hand(s) at {timestamp_ms} ms")
+    
+
+def on_result(result, output_image: mp.Image, timestamp_ms: int):
+    global latest_res
+    latest_res = result
+    print(type(result))
+    print_result(latest_res)
+    
+    
 
 options = HandLandmarkerOptions(
     base_options=BaseOptions(model_asset_path="hand_landmarker.task"),
@@ -19,7 +28,8 @@ options = HandLandmarkerOptions(
     result_callback=on_result,
 )
 
-
+def draw():
+    return 1
 
 def stream_webcam(hand_landmarker: mp.tasks.vision.HandLandmarker, camera_index: int = 0):
     cap = cv.VideoCapture(camera_index, cv.CAP_DSHOW)
@@ -31,11 +41,17 @@ def stream_webcam(hand_landmarker: mp.tasks.vision.HandLandmarker, camera_index:
                 print("FAIL")
                 break
 
+
+            # DETECT 
             rgb_frame = cv.cvtColor(bgr_frame, cv.COLOR_BGR2RGB)
             mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
             timestamp_ms = time.monotonic_ns() // 1_000_000
             hand_landmarker.detect_async(mp_image, timestamp_ms)
 
+            # DO STUFF WITH FRAME
+            
+
+            # SHOW FRAME
             cv.imshow('frame', bgr_frame)
             if cv.waitKey(1) == ord('q'):
                 break
